@@ -7,12 +7,12 @@ from random import Random
 from statistics import median
 from timeit import repeat
 
-from datos import diferencia_acumulada, diferencias_locales, leer_datos
-from divide_y_venceras import divide_y_venceras
-from fuerza_bruta import exhaustiva
-from kadane import kadane
-from ventana_deslizante import ventana
-from zona_recurrente import recurrente
+from algoritmos.comunes import diferencia_acumulada, diferencias_locales, leer_datos
+from algoritmos.divide_y_venceras import divide_y_venceras
+from algoritmos.fuerza_bruta import exhaustiva
+from algoritmos.kadane import kadane
+from algoritmos.ventana_deslizante import ventana
+from algoritmos.zona_recurrente import recurrente
 
 
 ANCHOS = (10, 20, 30, 40, 50, 60)  # Segmentos de unos diez metros.
@@ -87,13 +87,16 @@ def preparar_datos():
 
 
 def main():
-    carpeta = Path(__file__).parent
-    plantilla = (carpeta / "visor.html").read_text(encoding="utf-8")
+    programacion = Path(__file__).resolve().parent
+    ruta_plantilla = programacion / "plantillas" / "visor.html"
+    plantilla = ruta_plantilla.read_text(encoding="utf-8")
     datos = json.dumps(preparar_datos(), ensure_ascii=False, separators=(",", ":"))
     datos = datos.replace("<", "\\u003c")  # Evita que el contenido cierre la etiqueta script.
-    destino = carpeta / "RaceTrace.html"
+    carpeta_visor = programacion.parent / "visor"
+    carpeta_visor.mkdir(exist_ok=True)
+    destino = carpeta_visor / "RaceTrace.html"
     destino.write_text(plantilla.replace("__RACETRACE_DATOS__", datos), encoding="utf-8")
-    print(f"Visor generado: {destino.name}")
+    print(f"Visor generado: {destino}")
 
 
 if __name__ == "__main__":

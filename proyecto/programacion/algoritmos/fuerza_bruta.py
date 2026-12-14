@@ -6,7 +6,10 @@ alargar cada inicio y sirve de comprobación para los métodos más rápidos.
 Los empates conservan el primer inicio y, después, el primer fin.
 Tiempo O(n²) y memoria auxiliar O(1).
 """
-from datos import segmentos_ejemplo, validar_tramo
+if __package__:
+    from .comunes import segmentos_ejemplo, validar_tramo
+else:
+    from comunes import segmentos_ejemplo, validar_tramo
 
 
 def exhaustiva(d):

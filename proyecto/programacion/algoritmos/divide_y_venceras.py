@@ -5,7 +5,10 @@ Divide el problema en dos mitades y combina ambos resultados con el mejor
 tramo cruzado. Esto permite ilustrar la recursividad y mejorar la búsqueda
 por fuerza bruta. Tiempo O(n log n) y memoria auxiliar O(log n) por la pila.
 """
-from datos import segmentos_ejemplo, validar_tramo
+if __package__:
+    from .comunes import segmentos_ejemplo, validar_tramo
+else:
+    from comunes import segmentos_ejemplo, validar_tramo
 
 
 def mejor(*resultados):

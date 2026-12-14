@@ -6,8 +6,10 @@ La mediana reduce el peso de una vuelta extrema. Si hay empate, gana el
 inicio más temprano. Para n segmentos y m vueltas comparadas, se ordenan
 m valores por ventana: tiempo O((n − k + 1)m log m) y memoria auxiliar O(m).
 """
-from datos import leer_datos
-from ventana_deslizante import validar_ventana
+if __package__:
+    from .comunes import leer_datos, validar_ventana
+else:
+    from comunes import leer_datos, validar_ventana
 
 
 def recurrente(tiempos, ref, k, detalle=None):

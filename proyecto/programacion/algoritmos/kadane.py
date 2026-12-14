@@ -5,7 +5,10 @@ Solo necesita la mejor suma que termina en la posición anterior: si es
 negativa, conviene reiniciar. En cero se conserva el inicio más temprano.
 Tiempo O(n) y memoria auxiliar O(1), más O(n) si se guardan todos los pasos.
 """
-from datos import segmentos_ejemplo, validar_tramo
+if __package__:
+    from .comunes import segmentos_ejemplo, validar_tramo
+else:
+    from comunes import segmentos_ejemplo, validar_tramo
 
 
 def kadane(d, pasos=None):

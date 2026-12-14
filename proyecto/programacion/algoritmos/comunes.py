@@ -12,7 +12,8 @@ from pathlib import Path
 
 def leer_datos():
     """Devuelve los puntos GPS y los tiempos acumulados de la sesión."""
-    with Path(__file__).with_name("jerez.csv").open(encoding="utf-8", newline="") as archivo:
+    ruta_csv = Path(__file__).resolve().parents[2] / "datos" / "jerez.csv"
+    with ruta_csv.open(encoding="utf-8", newline="") as archivo:
         filas = list(csv.DictReader(archivo))
     puntos = [(float(fila["distancia_m"]), float(fila["x_m"]), float(fila["y_m"]))
               for fila in filas]
@@ -50,6 +51,11 @@ def diferencias(vuelta, referencia):
 def validar_tramo(d):
     if len(d) == 0:
         raise ValueError("Se necesita al menos un segmento")
+
+
+def validar_ventana(k, n):
+    if type(k) is not int or not 1 <= k <= n:
+        raise ValueError("El ancho debe ser un entero entre 1 y el número de segmentos")
 
 
 def segmentos_ejemplo():

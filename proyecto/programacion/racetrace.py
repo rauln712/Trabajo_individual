@@ -5,13 +5,13 @@ inicio y excluye el de ?ndice fin. En un empate se prefiere el inicio m?s
 temprano y despu?s el fin m?s temprano. Exigimos un tramo no vac?o.
 """
 # Los imports conservan la API anterior y apuntan a las funciones de cada módulo.
-from datos import (diferencia_acumulada, diferencias, diferencias_locales,
-                   leer, leer_datos, validar_tramo)
-from divide_y_venceras import divide_y_venceras, mejor
-from fuerza_bruta import exhaustiva
-from kadane import kadane
-from ventana_deslizante import validar_ventana, ventana
-from zona_recurrente import recurrente
+from algoritmos.comunes import (diferencia_acumulada, diferencias, diferencias_locales,
+                                leer, leer_datos, validar_tramo, validar_ventana)
+from algoritmos.divide_y_venceras import divide_y_venceras, mejor
+from algoritmos.fuerza_bruta import exhaustiva
+from algoritmos.kadane import kadane
+from algoritmos.ventana_deslizante import ventana
+from algoritmos.zona_recurrente import recurrente
 
 
 def main():

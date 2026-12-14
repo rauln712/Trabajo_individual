@@ -3,13 +3,13 @@ from itertools import permutations
 from random import Random
 from statistics import median
 
-from datos import diferencia_acumulada, diferencias, diferencias_locales, leer
-from divide_y_venceras import divide_y_venceras
-from fuerza_bruta import exhaustiva
+from algoritmos.comunes import diferencia_acumulada, diferencias, diferencias_locales, leer
+from algoritmos.divide_y_venceras import divide_y_venceras
+from algoritmos.fuerza_bruta import exhaustiva
+from algoritmos.kadane import kadane
+from algoritmos.ventana_deslizante import ventana
+from algoritmos.zona_recurrente import recurrente
 from generar import ANCHOS, medir_eficiencia
-from kadane import kadane
-from ventana_deslizante import ventana
-from zona_recurrente import recurrente
 
 
 def comprobar_ventana(d, k):

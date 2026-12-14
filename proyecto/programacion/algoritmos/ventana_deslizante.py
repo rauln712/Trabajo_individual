@@ -5,12 +5,10 @@ Al mover el bloque se quita un valor y se añade otro para reutilizar la
 suma. Si dos ventanas empatan, se conserva la que aparece antes.
 Tiempo O(n) y memoria auxiliar O(1), más O(n − k + 1) si se guardan los pasos.
 """
-from datos import segmentos_ejemplo
-
-
-def validar_ventana(k, n):
-    if type(k) is not int or not 1 <= k <= n:
-        raise ValueError("El ancho debe ser un entero entre 1 y el número de segmentos")
+if __package__:
+    from .comunes import segmentos_ejemplo, validar_ventana
+else:
+    from comunes import segmentos_ejemplo, validar_ventana
 
 
 def ventana(d, k, pasos=None):
