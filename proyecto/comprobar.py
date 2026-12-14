@@ -1,0 +1,161 @@
+"""Pruebas reproducibles de resultados, límites y trazas de RaceTrace."""
+from itertools import permutations
+from random import Random
+from statistics import median
+
+from datos import diferencia_acumulada, diferencias, diferencias_locales, leer
+from divide_y_venceras import divide_y_venceras
+from fuerza_bruta import exhaustiva
+from generar import ANCHOS, medir_eficiencia
+from kadane import kadane
+from ventana_deslizante import ventana
+from zona_recurrente import recurrente
+
+
+def comprobar_ventana(d, k):
+    pasos = []
+    resultado = ventana(d, k, pasos)
+    assert len(pasos) == len(d) - k + 1
+    mejor = None
+    for inicio, (actual, registrado, cambio) in enumerate(pasos):
+        candidato = (sum(d[inicio:inicio + k]), inicio, inicio + k)
+        if mejor is None or candidato[0] > mejor[0]:
+            mejor = candidato
+        assert actual == candidato and registrado == mejor
+        assert cambio == ((inicio - 1, inicio + k - 1) if inicio else None)
+    assert resultado == mejor == ventana(d, k)
+
+
+def comprobar(d, anchos=()):
+    pasos = []
+    esperado = exhaustiva(d)
+    assert kadane(d, pasos) == kadane(d) == divide_y_venceras(d) == esperado
+    assert len(pasos) == len(d)
+    anterior = 0
+    mejor = None
+    for i, paso in enumerate(pasos):
+        anterior_registrado, reinicia, actual, registrado = paso
+        # Oráculo independiente: prueba todos los inicios del tramo que termina aquí.
+        suma = 0
+        candidato = (d[i], i, i + 1)
+        for inicio in range(i, -1, -1):
+            suma += d[inicio]
+            if suma >= candidato[0]:
+                candidato = (suma, inicio, i + 1)
+        if mejor is None or candidato[0] > mejor[0]:
+            mejor = candidato
+        assert actual == candidato and registrado == mejor
+        assert anterior_registrado == anterior and reinicia == (anterior < 0)
+        anterior = candidato[0]
+    assert mejor == esperado
+    for k in {1, min(30, len(d)), len(d), max(1, len(d) // 2), *anchos}:
+        comprobar_ventana(d, k)
+
+
+def comprobar_recurrentes(tiempos):
+    for ref, base in tiempos.items():
+        deltas = {v: diferencia_acumulada(t, base) for v, t in tiempos.items() if v != ref}
+        for k in (1, *ANCHOS, len(base) - 1):
+            candidatos = []
+            for inicio in range(len(base) - k):
+                valores = [d[inicio + k] - d[inicio] for d in deltas.values()]
+                candidatos.append((median(valores), inicio, inicio + k))
+            esperado = max(candidatos, key=lambda candidato: candidato[0])
+            detalle = {}
+            assert recurrente(tiempos, ref, k, detalle) == esperado
+            _, a, b = esperado
+            valores = [(v, d[b] - d[a]) for v, d in deltas.items()]
+            assert detalle["perdidas"] == valores
+            assert detalle["ordenadas"] == sorted(valores, key=lambda par: par[1])
+            assert detalle["centros"] == (2, 3)
+            assert detalle["positivas"] == sum(valor > 0 for _, valor in valores)
+    detalle = {}
+    assert recurrente({2: [0, 5], 3: [0, 3]}, 2, 1, detalle) == (-2, 0, 1)
+    assert detalle["centros"] == (0,)
+
+
+def comprobar_control(metros, tiempos):
+    delta = diferencia_acumulada(tiempos[3], tiempos[2])
+    d = diferencias_locales(delta)
+    assert len(metros) == 436 and len(d) == 435 and delta[-1] == 358
+    assert exhaustiva(d) == divide_y_venceras(d) == kadane(d) == (785, 69, 405)
+    assert (delta[69], delta[405]) == (-280, 505)
+    pasos = []
+    assert ventana(d, 30, pasos) == (286, 185, 215)
+    assert (delta[185], delta[215]) == (68, 354)
+    assert (d[184], d[214], d[185], d[215]) == (2, 30, 1, -5)
+    assert pasos[184:187] == [
+        ((258, 184, 214), (258, 184, 214), (183, 213)),
+        ((286, 185, 215), (286, 185, 215), (184, 214)),
+        ((280, 186, 216), (286, 185, 215), (185, 215)),
+    ]
+    detalle = {}
+    assert recurrente(tiempos, 2, 30, detalle) == (324.5, 188, 218)
+    assert [valor for _, valor in detalle["perdidas"]] == [279, 370, 373, 199, 423, 243]
+    return d
+
+
+def comprobar_empates_y_negativos():
+    negativos = [-8, -2, -4, -2]
+    for metodo in (exhaustiva, divide_y_venceras, kadane):
+        assert metodo([0, 5, 0]) == (5, 0, 2)
+        assert metodo(negativos) == (-2, 1, 2)
+    assert ventana([0, 5, 0], 2) == (5, 0, 2)
+    assert ventana(negativos, 1) == (-2, 1, 2)
+    assert ventana(negativos, len(negativos)) == (-16, 0, 4)
+    tiempos = {2: [0, 5, 10], 3: [0, 3, 6], 4: [0, 4, 8]}
+    assert recurrente(tiempos, 2, 1) == (-1.5, 0, 1)
+
+
+def comprobar_invalida(funcion, *args):
+    try:
+        funcion(*args)
+    except ValueError:
+        return
+    raise AssertionError(f"{funcion.__name__} debe rechazar {args}")
+
+
+def comprobar_entradas_invalidas():
+    for metodo in (exhaustiva, divide_y_venceras, kadane):
+        comprobar_invalida(metodo, [])
+    for ancho in (-1, 0, 3, 1.5, True):
+        comprobar_invalida(ventana, [1, 2], ancho)
+        comprobar_invalida(recurrente, {2: [0, 1, 2], 3: [0, 2, 5]}, 2, ancho)
+    comprobar_invalida(ventana, [], 1)
+    comprobar_invalida(diferencias, [0, 1], [0])
+    comprobar_invalida(diferencias, [0], [0])
+    comprobar_invalida(recurrente, {2: [0, 1]}, 2, 1)
+    comprobar_invalida(recurrente, {2: [0, 1], 3: [0, 1]}, 4, 1)
+    comprobar_invalida(recurrente, {2: [0, 1], 3: [0, 1, 2]}, 2, 1)
+
+
+def main():
+    metros, tiempos = leer()
+    for vuelta, ref in permutations(tiempos, 2):
+        d = diferencias(tiempos[vuelta], tiempos[ref])
+        assert sum(d) == tiempos[vuelta][-1] - tiempos[ref][-1]
+        comprobar(d, ANCHOS)
+    especiales = [
+        [-8, -2, -4], [0, 0], [1], [1, -1, 1], [4, 5, 6],
+        [350, -500, 240, -40, 280, -300]
+    ]
+    for d in especiales:
+        comprobar(d)
+    azar = Random(77)
+    for _ in range(1000):
+        comprobar([azar.randint(-10, 10) for _ in range(azar.randint(1, 60))])
+    comprobar_empates_y_negativos()
+    comprobar_entradas_invalidas()
+    comprobar_recurrentes(tiempos)
+    real = comprobar_control(metros, tiempos)
+    print("OK | 42 parejas reales, 6 casos especiales y 1000 listas simuladas.")
+    print("OK | Resultados de control, empates, negativos, anchos, entradas inválidas y trazas.")
+    print("Mediana de 5 repeticiones por algoritmo (ms), sin registrar pasos.")
+    print("     n  Origen                     Exhaustiva  Divide y vencerás      Kadane")
+    for n, origen, tiempos_ms in medir_eficiencia(real):
+        valores = "   ".join(f"{valor:12.4f}" for valor in tiempos_ms)
+        print(f"{n:6}  {origen:24} {valores}")
+
+
+if __name__ == "__main__":
+    main()

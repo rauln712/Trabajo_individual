@@ -1,0 +1,8 @@
+/contexto_local/
+/PROMPT_CODEX.md
+*.xrk
+*.xrz
+*.zip
+__pycache__/
+*.pyc
+.venv/

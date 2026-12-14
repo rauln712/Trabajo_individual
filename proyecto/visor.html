@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RaceTrace · Jerez</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --fondo: #0c1116;
+    --panel: #121b22;
+    --panel-claro: #17232c;
+    --borde: #34444f;
+    --texto: #f3f6f7;
+    --secundario: #b6c5cc;
+    --acento: #77edc6;
+    --tramo: #ffa27e;
+    --sale: #f5dc8c;
+    --entra: #9dcaff;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .ancho { width: min(100% - 48px, 1260px); margin-inline: auto; }
+  .cabecera { border-bottom: 1px solid var(--borde); }
+  .cabecera .ancho { display: flex; justify-content: space-between; align-items: center; min-height: 55px; gap: 16px; }
+  .marca { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; letter-spacing: -.05em; }
+  .marca b { color: var(--acento); }
+  .marca::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: conic-gradient(var(--acento) 25%, transparent 0 50%, var(--acento) 0 75%, transparent 0);
+    transform: skewX(-11deg);
+  }
+  .lugar { color: var(--secundario); font-size: .9rem; }
+  main { padding-block: 14px 28px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(1.7rem, 3.3vw, 2.45rem); letter-spacing: -.045em; line-height: 1.15; }
+  h2 { font-size: 1.13rem; line-height: 1.25; }
+  h3 { font-size: 1rem; }
+  .encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .modos { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, select {
+    color: inherit;
+    font: inherit;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    background: var(--panel);
+    min-height: 41px;
+  }
+  button { padding: 8px 13px; font-weight: 650; cursor: pointer; }
+  button:hover:not(:disabled), select:hover { border-color: var(--acento); }
+  button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+  button[aria-pressed="true"], .primario { background: var(--acento); border-color: var(--acento); color: #0a211a; }
+  .primario:hover:not(:disabled) { background: #adf8df; }
+  button:disabled { opacity: .46; cursor: default; }
+  .controles { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block: 10px 12px; }
+  .controles label { display: flex; gap: 8px; align-items: center; color: var(--secundario); font-size: .88rem; font-weight: 600; }
+  select { padding: 6px 9px; color: var(--texto); min-width: 85px; }
+  .resumen {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 15px;
+    border: 1px solid var(--borde);
+    border-left: 3px solid var(--tramo);
+    border-radius: 8px;
+    padding: 9px 15px;
+    margin-bottom: 12px;
+    background: var(--panel);
+  }
+  .cifra { color: var(--tramo); font-weight: 750; font-size: clamp(1.85rem, 4vw, 2.7rem); white-space: nowrap; letter-spacing: -.05em; line-height: 1.12; }
+  .unidad { font-size: .51em; letter-spacing: 0; }
+  .frase { font-weight: 650; }
+  .resumen-lateral { text-align: right; border-left: 1px solid var(--borde); padding-left: 15px; }
+  .resumen-lateral strong { display: block; font-size: 1.1rem; }
+  .meta, .nota { color: var(--secundario); font-size: .88rem; }
+  .vistas { display: grid; grid-template-columns: 1fr 1.16fr; gap: 12px; }
+  .panel { min-width: 0; background: var(--panel); border: 1px solid var(--borde); border-radius: 9px; padding: 13px 15px; }
+  .panel > .nota { margin-top: 3px; }
+  .dibujo { width: 100%; height: 264px; display: block; margin-block: 4px; }
+  .pie-panel { min-height: 24px; display: flex; flex-wrap: wrap; gap: 7px 18px; align-items: center; color: var(--secundario); font-size: .88rem; }
+  .pie-panel b { color: var(--texto); }
+  .leyenda-tramo::before { content: ""; display: inline-block; vertical-align: middle; width: 15px; height: 4px; border-radius: 4px; background: var(--tramo); margin-right: 7px; }
+  .acciones { margin-top: 11px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .pizarra { margin-top: 12px; scroll-margin-block: 12px; border-top: 2px solid var(--acento); }
+  .pizarra > p { margin-top: 6px; }
+  .pizarra .operacion { color: var(--acento); font-weight: 750; font-size: clamp(1.18rem, 3vw, 1.55rem); margin-block: 5px; }
+  .ganador { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--tramo); }
+  .paso { margin-top: 12px; background: var(--panel-claro); border-radius: 7px; padding: 11px 13px; }
+  .valores { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 7px 0; }
+  .valores div { padding: 3px 8px; border-left: 2px solid var(--borde); }
+  .valores dt { color: var(--secundario); font-size: .85rem; }
+  .valores dd { margin: 0; font-weight: 650; }
+  .valores .sale { border-color: var(--sale); }
+  .valores .entra { border-color: var(--entra); }
+  .valores .centro { border-color: var(--tramo); }
+  .pizarra details, footer details { border-top: 1px solid var(--borde); margin-top: 9px; padding-top: 8px; }
+  summary { cursor: pointer; font-weight: 650; width: fit-content; }
+  details p { margin-block: 6px; }
+  pre { margin: 8px 0; padding: 9px; background: var(--fondo); border-radius: 5px; overflow: auto; font-size: .88rem; line-height: 1.55; }
+  pre span { display: inline-block; min-width: 100%; }
+  pre .relevante { color: var(--acento); background: #183229; }
+  .tabla { overflow-x: auto; margin-block: 7px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--borde); }
+  th[scope="row"] { font-weight: 600; }
+  .equivalencia { margin-top: 6px; }
+  .barras { min-height: 272px; padding-block: 8px; display: grid; align-content: space-evenly; gap: 6px; }
+  .barra { display: grid; grid-template-columns: 35px 1fr 85px; align-items: center; gap: 10px; }
+  .barra strong { text-align: right; }
+  .riel { position: relative; height: 16px; background: #202c36; border-radius: 3px; }
+  .riel i, .riel span { position: absolute; top: 0; height: 100%; }
+  .riel i { width: 1px; background: var(--secundario); }
+  .riel span { border-radius: 3px; background: var(--tramo); }
+  .riel .ventaja { background: var(--acento); }
+  footer { margin-top: 16px; }
+  @media (max-width: 850px) {
+    .encabezado { align-items: flex-start; flex-direction: column; }
+    .ancho { width: calc(100% - 32px); }
+  }
+  @media (max-width: 660px) {
+    .vistas { grid-template-columns: 1fr; }
+    .resumen { grid-template-columns: 1fr; gap: 4px; }
+    .resumen-lateral { border-left: 0; border-top: 1px solid var(--borde); padding: 5px 0 0; text-align: left; }
+    .resumen-lateral strong { display: inline; margin-right: 6px; }
+    .modos { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); }
+    .modos button { padding-inline: 5px; font-size: .88rem; }
+    .controles { gap: 7px 10px; }
+    .controles label { display: grid; gap: 4px; }
+    .dibujo { height: 229px; }
+  }
+</style>
+</head>
+<body>
+<header class="cabecera">
+  <div class="ancho">
+    <div class="marca"><span>Race<b>Trace</b></span></div>
+    <div class="lugar">Circuito de Jerez · GPS real</div>
+  </div>
+</header>
+<main class="ancho">
+  <div class="encabezado">
+    <h1>¿Dónde se pierde tiempo?</h1>
+    <nav class="modos" aria-label="Pregunta de análisis">
+      <button type="button" data-modo="libre">¿Dónde pierdo más?</button>
+      <button type="button" data-modo="fija" id="pregunta-fija">¿Qué 300 m reviso?</button>
+      <button type="button" data-modo="recurrente">¿Se repite?</button>
+    </nav>
+  </div>
+  <div class="controles">
+    <label id="control-vuelta">Vuelta analizada <select id="vuelta"></select></label>
+    <label>Referencia <select id="referencia"></select></label>
+    <label id="control-ancho">Distancia <select id="ancho"></select></label>
+  </div>
+  <div class="resumen" aria-live="polite">
+    <div class="cifra" id="valor"></div>
+    <div>
+      <p class="frase" id="frase"></p>
+      <p class="nota" id="zona"></p>
+    </div>
+    <div class="resumen-lateral" id="resumen-lateral"></div>
+  </div>
+  <div class="vistas">
+    <section class="panel" aria-labelledby="titulo-mapa">
+      <h2 id="titulo-mapa">Trazado de Jerez</h2>
+      <p class="nota">Coordenadas GPS de la vuelta 2.</p>
+      <svg class="dibujo" id="mapa" role="img"></svg>
+      <div class="pie-panel" id="leyenda-mapa"></div>
+    </section>
+    <section class="panel" aria-labelledby="titulo-grafica">
+      <h2 id="titulo-grafica"></h2>
+      <p class="nota" id="nota-grafica"></p>
+      <svg class="dibujo" id="grafica" role="img"></svg>
+      <div class="barras" id="barras" hidden></div>
+      <div class="pie-panel" id="leyenda-grafica"></div>
+    </section>
+  </div>
+  <div class="acciones">
+    <button type="button" class="primario" id="abrir" aria-expanded="false" aria-controls="pizarra">Ver cómo se calcula</button>
+    <span class="nota">Resultados precalculados en Python.</span>
+  </div>
+  <section class="panel pizarra" id="pizarra" aria-labelledby="titulo-pizarra" hidden>
+    <h2 id="titulo-pizarra" tabindex="-1"></h2>
+    <p id="signo"></p>
+    <p id="equivalencia" class="nota equivalencia"></p>
+    <div id="ganador-explicado" class="ganador"></div>
+    <div class="paso" id="paso" aria-live="polite"></div>
+    <div class="acciones">
+      <button type="button" id="anterior">Anterior</button>
+      <button type="button" id="siguiente">Siguiente</button>
+      <button type="button" id="inicio-ganador">Ir al inicio ganador</button>
+      <button type="button" id="fin-ganador">Ir al fin ganador</button>
+      <button type="button" id="volver">Volver al resultado</button>
+    </div>
+    <div id="comparacion"></div>
+    <details id="detalle-codigo">
+      <summary>Ver Python</summary>
+      <div id="codigo"></div>
+    </details>
+    <details id="detalle-eficiencia">
+      <summary>Ver eficiencia</summary>
+      <div id="eficiencia"></div>
+    </details>
+  </section>
+  <footer class="nota">
+    <details>
+      <summary>Origen y límites de los datos</summary>
+      <p>La sesión contiene siete vueltas alineadas de meta a meta en 436 puntos de la trayectoria reconstruida.
+        Los tiempos entre marcas se interpolaron y se redondearon al milisegundo. Los parciales carecen de cotejo
+        con Race Studio y las distancias son aproximadas.</p>
+      <p>Las diferencias localizan dónde cambia la ventaja. La sesión por sí sola no permite identificar la causa.</p>
+    </details>
+  </footer>
+</main>
+<script id="datos-racetrace" type="application/json">__RACETRACE_DATOS__</script>
+<script>
+"use strict";
+
+const porId = id => document.getElementById(id);
+const datos = JSON.parse(porId("datos-racetrace").textContent);
+const vueltas = Object.keys(datos.tiempos).map(Number);
+const selectVuelta = porId("vuelta");
+const selectRef = porId("referencia");
+const selectAncho = porId("ancho");
+const botonesModo = document.querySelectorAll("[data-modo]");
+const distancia = new Intl.NumberFormat("es-ES", {useGrouping: "always"});
+const decimal = new Intl.NumberFormat("es-ES", {maximumFractionDigits: 2});
+const cronometro = new Intl.NumberFormat("es-ES", {minimumFractionDigits: 4, maximumFractionDigits: 4});
+const colores = {tramo: "#ffa27e", base: "#77edc6", sale: "#f5dc8c", entra: "#9dcaff", texto: "#b6c5cc"};
+let modo = "fija";
+let referencia = 2;
+let pasoActivo = null;
+let seleccion;
+
+function signo(valor) {
+  const prefijo = valor > 0 ? "+" : valor < 0 ? "−" : "";
+  return prefijo + decimal.format(Math.abs(valor));
+}
+
+const ms = valor => signo(valor) + " ms";
+const m = valor => distancia.format(Math.round(valor));
+const puntoM = i => datos.puntos[i][0];
+const intervalo = (a, b) => "[" + a + ", " + b + ")";
+const limitesM = (a, b) => "≈ " + m(puntoM(a)) + "–" + m(puntoM(b)) + " m desde meta";
+
+function operando(valor) {
+  return valor < 0 ? "(" + signo(valor) + ")" : decimal.format(valor);
+}
+
+function opcionesVuelta(preferida) {
+  const disponibles = vueltas.filter(vuelta => vuelta !== referencia);
+  selectVuelta.replaceChildren(...disponibles.map(vuelta => new Option("V" + vuelta, vuelta)));
+  selectVuelta.value = disponibles.includes(preferida) ? preferida : disponibles[0];
+}
+
+selectRef.replaceChildren(...vueltas.map(vuelta => new Option("V" + vuelta, vuelta)));
+selectRef.value = referencia;
+selectAncho.replaceChildren(...datos.anchos.map(k => new Option(k * 10 + " m", k)));
+selectAncho.value = 30;
+opcionesVuelta(3);
+
+function leerSeleccion() {
+  const vuelta = Number(selectVuelta.value);
+  const k = Number(selectAncho.value);
+  const pareja = datos.parejas[vuelta + "-" + referencia];
+  const caso = modo === "recurrente" ? datos.recurrentes[referencia][k] :
+    modo === "libre" ? pareja.libre : pareja.fijas[k];
+  return {vuelta, k, pareja, caso};
+}
+
+function actualizar() {
+  cerrarPizarra(false);
+  seleccion = leerSeleccion();
+  const {vuelta, k, pareja, caso} = seleccion;
+  const [valor, a, b] = caso.resultado;
+  const recurrente = modo === "recurrente";
+
+  porId("control-vuelta").hidden = recurrente;
+  porId("control-ancho").hidden = modo === "libre";
+  porId("pregunta-fija").textContent = "¿Qué " + k * 10 + " m reviso?";
+  botonesModo.forEach(boton => boton.setAttribute("aria-pressed", boton.dataset.modo === modo));
+  porId("valor").innerHTML = signo(valor) + ' <span class="unidad">ms</span>';
+  porId("zona").textContent = "A–B · " + limitesM(a, b) + " · ≈ " + m(puntoM(b) - puntoM(a)) + " m de tramo";
+
+  if (recurrente) {
+    porId("frase").textContent = valor > 0
+      ? "La pérdida mediana frente a V" + referencia + " es de " + decimal.format(valor) + " ms en esta zona."
+      : "Ninguna zona tiene una mediana de pérdida positiva frente a V" + referencia + ".";
+    porId("resumen-lateral").innerHTML = "<strong>" + caso.positivas + " de " + caso.perdidas.length +
+      '</strong><span class="nota">vueltas pierden en A–B</span>';
+    porId("titulo-grafica").textContent = "Diferencia en el tramo A–B";
+    porId("nota-grafica").textContent = "Cada barra compara una vuelta con V" + referencia + " en la misma zona.";
+  } else {
+    const frente = " frente a V" + referencia;
+    porId("frase").textContent = valor > 0
+      ? "V" + vuelta + " pierde " + decimal.format(valor) + " ms" + frente + " entre A y B."
+      : "V" + vuelta + " no tiene pérdida positiva" + frente + " en los tramos evaluados.";
+    porId("resumen-lateral").innerHTML = "<strong>" + ms(pareja.D.at(-1)) +
+      '</strong><span class="nota">Diferencia en meta</span>';
+    porId("titulo-grafica").textContent = "Diferencia acumulada";
+    porId("nota-grafica").textContent = "Si la línea sube, V" + vuelta + " pierde tiempo, incluso bajo cero.";
+  }
+  porId("grafica").toggleAttribute("hidden", recurrente);
+  porId("barras").hidden = !recurrente;
+  dibujar();
+}
+
+function linea(x1, y1, x2, y2, color, grosor = 1, punteado = "") {
+  return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
+    '" stroke="' + color + '" stroke-width="' + grosor + '" stroke-dasharray="' + punteado + '"/>';
+}
+
+function etiqueta(x, y, texto, color = colores.texto, alineacion = "middle", tamano = 12) {
+  return '<text x="' + x + '" y="' + y + '" fill="' + color + '" text-anchor="' + alineacion +
+    '" font-size="' + tamano + '" font-weight="650">' + texto + "</text>";
+}
+
+function trazo(puntos, color, grosor) {
+  return '<polyline points="' + puntos.map(punto => punto.join(",")).join(" ") +
+    '" fill="none" stroke="' + color + '" stroke-width="' + grosor +
+    '" stroke-linecap="round" stroke-linejoin="round"/>';
+}
+
+function circulo(x, y, color, radio) {
+  return '<circle cx="' + x + '" cy="' + y + '" r="' + radio +
+    '" fill="' + color + '" stroke="#121b22" stroke-width="1.5"/>';
+}
+
+function marcador(x, y, texto, color) {
+  return circulo(x, y, color, 11) + etiqueta(x, y + 4, texto, "#0c1116");
+}
+
+const ejeX = datos.puntos.map(punto => punto[1]);
+const ejeY = datos.puntos.map(punto => punto[2]);
+const minX = Math.min(...ejeX), maxX = Math.max(...ejeX);
+const minY = Math.min(...ejeY), maxY = Math.max(...ejeY);
+
+function dibujarMapa(a, b, cambios) {
+  const svg = porId("mapa");
+  const ancho = svg.clientWidth;
+  const alto = svg.clientHeight;
+  if (!ancho || !alto) return;
+  svg.setAttribute("viewBox", [0, 0, ancho, alto].join(" "));
+  svg.setAttribute("aria-label", "Circuito de Jerez. Tramo entre A y B, " + limitesM(a, b));
+  const escala = Math.min((ancho - 76) / (maxX - minX), (alto - 56) / (maxY - minY));
+  const xy = datos.puntos.map(([, x, y]) => [
+    ancho / 2 + (x - (minX + maxX) / 2) * escala,
+    alto / 2 - (y - (minY + maxY) / 2) * escala
+  ]);
+  let dibujo = "";
+  for (let x = ancho / 2 % 26; x < ancho; x += 26) dibujo += linea(x, 0, x, alto, "#22303a");
+  for (let y = alto / 2 % 26; y < alto; y += 26) dibujo += linea(0, y, ancho, y, "#22303a");
+  dibujo += trazo(xy, "#273743", 10) + trazo(xy, "#879da9", 4);
+  dibujo += trazo(xy.slice(a, b + 1), colores.tramo, 7);
+  const [metaX, metaY] = xy[0];
+  dibujo += linea(metaX, metaY, metaX - 18, metaY - 16, colores.texto);
+  dibujo += circulo(metaX, metaY, colores.texto, 4);
+  dibujo += etiqueta(metaX - 20, metaY - 18, "META", colores.texto, "end", 11);
+
+  const cercanos = Math.hypot(xy[a][0] - xy[b][0], xy[a][1] - xy[b][1]) < 45;
+  for (const [i, nombre] of [[a, "A"], [b, "B"]]) {
+    const [x, y] = xy[i];
+    const haciaIzquierda = cercanos ? i === a : x < ancho / 2;
+    const rotuloX = x + (haciaIzquierda ? -23 : 23);
+    dibujo += linea(x, y, rotuloX, y, colores.tramo, 1.5) + circulo(x, y, colores.tramo, 4);
+    dibujo += marcador(rotuloX, y, nombre, colores.tramo);
+  }
+  for (const [i, nombre, color, lado] of cambios) {
+    const [x, y] = xy[i];
+    dibujo += trazo(xy.slice(i, i + 2), color, 5);
+    dibujo += linea(x, y, x, y + lado * 18, color) + marcador(x, y + lado * 18, nombre, color);
+  }
+  svg.innerHTML = dibujo;
+}
+
+function dibujarGrafica(delta, a, b, cambios) {
+  const svg = porId("grafica");
+  const ancho = svg.clientWidth;
+  const alto = svg.clientHeight;
+  if (!ancho || !alto) return;
+  svg.setAttribute("viewBox", [0, 0, ancho, alto].join(" "));
+  svg.setAttribute("aria-label", "Diferencia acumulada de V" + seleccion.vuelta + " frente a V" +
+    referencia + ". En A, " + ms(delta[a]) + ". En B, " + ms(delta[b]) + ".");
+  const izquierda = 54, derecha = ancho - 12, arriba = 25, abajo = alto - 43;
+  const minimo = Math.floor(Math.min(0, ...delta) / 100) * 100;
+  const maximo = Math.ceil(Math.max(0, ...delta) / 100) * 100;
+  const techo = Math.max(maximo, minimo + 100);
+  const total = puntoM(delta.length - 1);
+  const x = metros => izquierda + metros / total * (derecha - izquierda);
+  const y = valor => arriba + (techo - valor) / (techo - minimo) * (abajo - arriba);
+  const ax = x(puntoM(a)), bx = x(puntoM(b));
+  let dibujo = etiqueta(izquierda, 13, "Tiempo (ms)", colores.texto, "start");
+  dibujo += '<rect x="' + ax + '" y="' + arriba + '" width="' + (bx - ax) + '" height="' +
+    (abajo - arriba) + '" fill="' + colores.tramo + '" opacity=".11"/>';
+  const pasoY = Math.ceil((techo - minimo) / 4 / 50) * 50;
+  for (let valor = Math.ceil(minimo / pasoY) * pasoY; valor <= techo; valor += pasoY) {
+    dibujo += linea(izquierda, y(valor), derecha, y(valor), valor === 0 ? "#8096a3" : "#34444f");
+    dibujo += etiqueta(izquierda - 6, y(valor) + 4, signo(valor), colores.texto, "end");
+  }
+  dibujo += linea(izquierda, arriba, izquierda, abajo, "#8096a3");
+  dibujo += linea(izquierda, abajo, derecha, abajo, "#8096a3");
+  for (let metros = 0; metros <= total; metros += 1000) {
+    dibujo += linea(x(metros), abajo, x(metros), abajo + 4, colores.texto);
+    dibujo += etiqueta(x(metros), abajo + 17, m(metros));
+  }
+  dibujo += etiqueta((izquierda + derecha) / 2, alto - 4, "Distancia desde meta (m)");
+  const puntos = delta.map((valor, i) => [x(puntoM(i)), y(valor)]);
+  dibujo += trazo(puntos, colores.base, 2) + trazo(puntos.slice(a, b + 1), colores.tramo, 3.2);
+  for (const [i, nombre, lado] of [[a, "A", -1], [b, "B", 1]]) {
+    const [px, py] = puntos[i];
+    const rotuloX = Math.max(12, Math.min(ancho - 12, px + lado * 8));
+    dibujo += linea(px, arriba, px, abajo, colores.tramo, 1, "4 3");
+    dibujo += circulo(px, py, colores.tramo, 4.5) + marcador(rotuloX, arriba + 3, nombre, colores.tramo);
+  }
+  for (const [i, nombre, color, lado] of cambios) {
+    const [px, py] = puntos[i];
+    const rotuloX = Math.max(13, Math.min(ancho - 13, px + lado * 17));
+    const rotuloY = py < alto / 2 ? py + 20 : py - 20;
+    dibujo += trazo(puntos.slice(i, i + 2), color, 5);
+    dibujo += linea(px, py, rotuloX, rotuloY, color) + marcador(rotuloX, rotuloY, nombre, color);
+  }
+  svg.innerHTML = dibujo;
+}
+
+function dibujarBarras(caso) {
+  const valores = caso.perdidas.map(([, valor]) => valor);
+  const minimo = Math.min(0, ...valores);
+  const amplitud = Math.max(0, ...valores) - minimo || 1;
+  const porcentaje = valor => 100 * valor / amplitud;
+  porId("barras").innerHTML = caso.perdidas.map(([vuelta, valor]) =>
+    '<div class="barra"><span>V' + vuelta + '</span><div class="riel" aria-hidden="true"><i style="left:' +
+    porcentaje(-minimo) + '%"></i><span class="' + (valor < 0 ? "ventaja" : "") + '" style="left:' +
+    porcentaje(Math.min(0, valor) - minimo) + '%;width:' + porcentaje(Math.abs(valor)) +
+    '%"></span></div><strong>' + ms(valor) + "</strong></div>"
+  ).join("");
+}
+
+function dibujar() {
+  if (!seleccion) return;
+  const {caso, pareja} = seleccion;
+  let [valor, a, b] = caso.resultado;
+  const cambios = [];
+  if (pasoActivo !== null && modo === "fija") {
+    const [actual, , cambio] = caso.pasos[pasoActivo];
+    [valor, a, b] = actual;
+    if (cambio) cambios.push([cambio[0], "S", colores.sale, -1], [cambio[1], "E", colores.entra, 1]);
+  }
+  if (pasoActivo !== null && modo === "libre") {
+    [valor, a, b] = caso.pasos[pasoActivo][2];
+  }
+  dibujarMapa(a, b, cambios);
+  porId("leyenda-mapa").innerHTML = '<span class="leyenda-tramo">' +
+    (pasoActivo === null ? "Tramo elegido" : "Tramo del paso") + "</span><span>A · Inicio  B · Fin</span>" +
+    (cambios.length ? "<span>S · Sale  E · Entra</span>" : "");
+  if (modo === "recurrente") {
+    dibujarBarras(caso);
+    porId("leyenda-grafica").textContent = "Un valor positivo indica pérdida en esta zona.";
+  } else {
+    dibujarGrafica(pareja.D, a, b, cambios);
+    porId("leyenda-grafica").innerHTML = "<span>A · <b>" + ms(pareja.D[a]) + "</b></span><span>B · <b>" +
+      ms(pareja.D[b]) + "</b></span><span>Cambio A–B · <b>" + ms(valor) + "</b></span>";
+  }
+}
+
+// Pizarra: se muestran los estados guardados por Python en sus propios bucles.
+function valoresHTML(valores) {
+  return '<dl class="valores">' + valores.map(([etiqueta, valor, clase = ""]) =>
+    '<div class="' + clase + '"><dt>' + etiqueta + "</dt><dd>" + valor + "</dd></div>"
+  ).join("") + "</dl>";
+}
+
+function diferenciaHTML(pareja, resultado) {
+  const [valor, a, b] = resultado;
+  return "D[" + b + "] − D[" + a + "] = " + operando(pareja.D[b]) +
+    " − " + operando(pareja.D[a]) + " = " + ms(valor);
+}
+
+function situacion(valor) {
+  if (valor === 0) return "sin diferencia";
+  return decimal.format(Math.abs(valor)) + " ms de " + (valor < 0 ? "ventaja" : "retraso");
+}
+
+function pizarraFija() {
+  const {k, caso, pareja} = seleccion;
+  const [actual, mejor, cambio] = caso.pasos[pasoActivo];
+  const [suma, a, b] = actual;
+  let operacion = diferenciaHTML(pareja, actual);
+  const valores = [["Ventana actual", intervalo(a, b)], ["Suma actual", ms(suma)],
+    ["Mejor hasta ahora", ms(mejor[0]) + " · " + intervalo(mejor[1], mejor[2])]];
+  let nota = "Primera ventana. Python suma los " + k + " segmentos antes de empezar a desplazarla.";
+  if (cambio) {
+    const [iSale, iEntra] = cambio;
+    const sale = pareja.d[iSale], entra = pareja.d[iEntra];
+    operacion = operando(caso.pasos[pasoActivo - 1][0][0]) + " − " + operando(sale) + " + " +
+      operando(entra) + " = " + decimal.format(suma) + " ms";
+    valores.splice(1, 0, ["S · Sale d[" + iSale + "]", ms(sale), "sale"],
+      ["E · Entra d[" + iEntra + "]", ms(entra), "entra"]);
+    nota = "Pasamos del inicio " + iSale + " al " + a + ". Sale un segmento y entra el siguiente.";
+    if (sale < 0 || entra < 0) nota += " El parcial negativo indica recuperación de tiempo.";
+  }
+  return "<h3>Ventana " + (a + 1) + " de " + caso.pasos.length + " · ≈ " + k * 10 +
+    ' m</h3><p class="operacion">' + operacion + "</p>" + valoresHTML(valores) + "<p>" + nota + "</p>";
+}
+
+function pizarraLibre() {
+  const {caso, pareja} = seleccion;
+  const i = pasoActivo;
+  const [anterior, reinicia, actual, mejor] = caso.pasos[i];
+  const valor = pareja.d[i];
+  let motivo = "Continuamos desde el inicio anterior porque su suma es positiva.";
+  if (i === 0) motivo = "Empezamos con el primer segmento.";
+  else if (reinicia) motivo = "Reiniciamos aquí porque la suma anterior es negativa y empeoraría cualquier continuación.";
+  else if (anterior === 0) motivo = "Continuamos. La suma anterior es cero y conservarla da el inicio más temprano.";
+  const operacion = reinicia || i === 0 ? "Nueva suma = " + ms(actual[0]) :
+    operando(anterior) + " + " + operando(valor) + " = " + ms(actual[0]);
+  return "<h3>Segmento " + i + " · paso " + (i + 1) + " de " + caso.pasos.length +
+    '</h3><p class="operacion">' + operacion + "</p>" + valoresHTML([
+      ["Suma anterior", ms(anterior)], ["Diferencia local d[" + i + "]", ms(valor)],
+      ["Suma que termina aquí", ms(actual[0]) + " · " + intervalo(actual[1], actual[2])],
+      ["Mejor hasta ahora", ms(mejor[0]) + " · " + intervalo(mejor[1], mejor[2])]
+    ]) + "<p>" + motivo + "</p>";
+}
+
+function pizarraRecurrente() {
+  const {caso, k} = seleccion;
+  const centrales = caso.centros.map(i => caso.ordenadas[i][1]);
+  const numeroCentrales = centrales.length;
+  return "<h3>Ventana común de ≈ " + k * 10 + " m · " +
+    intervalo(caso.resultado[1], caso.resultado[2]) + "</h3><p>Diferencias por vuelta frente a V" +
+    referencia + "</p>" + valoresHTML(caso.perdidas.map(([vuelta, valor]) => ["V" + vuelta, ms(valor)])) +
+    "<p>Ordenadas de menor a mayor</p>" + valoresHTML(caso.ordenadas.map(([vuelta, valor], i) => {
+      const central = caso.centros.includes(i);
+      return ["V" + vuelta + (central ? " · central" : ""), ms(valor), central ? "centro" : ""];
+    })) + '<p class="operacion">(' + centrales.map(operando).join(" + ") +
+    ") ÷ " + numeroCentrales + " = " + ms(caso.resultado[0]) + "</p><p>Pierden tiempo " + caso.positivas + " de " +
+    caso.perdidas.length + " vueltas en A–B. La zona elegida depende de la referencia.</p>";
+}
+
+const metodos = ["Fuerza bruta", "Divide y vencerás", "Kadane"];
+const ideas = ["Prolonga cada inicio.", "Compara izquierda, derecha y cruce.", "Continúa el tramo o empieza aquí."];
+
+function compararMetodos(caso) {
+  const filas = caso.metodos.map(([suma, a, b], i) => '<tr><th scope="row">' + metodos[i] +
+    "</th><td>" + ideas[i] + "</td><td>" + ms(suma) + "</td><td>" + intervalo(a, b) + "</td></tr>");
+  return '<div class="tabla"><table><thead><tr><th>Método</th><th>Qué hace</th><th>Suma</th><th>Intervalo</th>' +
+    "</tr></thead><tbody>" + filas.join("") + "</tbody></table></div><p class='nota'>Python comprueba que " +
+    "coinciden la suma, el inicio y el fin.</p>";
+}
+
+function escapar(texto) {
+  return texto.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function codigoHTML(clave, lineas) {
+  const codigo = datos.codigo[clave].trimEnd().split("\n");
+  return "<pre><code>" + codigo.map(linea => "<span" +
+    (lineas.some(fragmento => linea.includes(fragmento)) ? ' class="relevante"' : "") + ">" +
+    escapar(linea) + "</span>").join("\n") + "</code></pre>";
+}
+
+function explicarCodigo() {
+  if (modo === "fija") {
+    return "<p>Aplicación propia de un bucle sobre un array. La suma de la ventana anterior se reutiliza.</p>" +
+      codigoHTML("ventana", ["suma = suma - d[sale] + d[entra]"]);
+  }
+  if (modo === "recurrente") {
+    return "<p>Aplicación propia de bucles y ordenación. Se calcula un parcial por vuelta en el mismo intervalo.</p>" +
+      codigoHTML("recurrente", ["parcial_base =", "ordenadas =", "central = (", "candidato ="]);
+  }
+  return "<h3>Kadane · programación dinámica</h3><p>Aplicamos el esquema de clase y guardamos solo el estado " +
+    "anterior. La aplicación a tramos consecutivos es propia.</p>" +
+    codigoHTML("kadane", ["reinicia =", "suma += valor"]) +
+    "<h3>Fuerza bruta · bucles</h3>" + codigoHTML("exhaustiva", ["suma += d[j]"]) +
+    "<h3>Divide y vencerás · recursividad y combinación</h3>" +
+    codigoHTML("divide_y_venceras", ["izquierda = resolver", "derecha = resolver", "cruce =", "return mejor"]);
+}
+
+function explicarEficiencia() {
+  const {caso, pareja, k} = seleccion;
+  const n = pareja.d.length;
+  if (modo === "fija") {
+    return "<p>Con n segmentos, Python prepara la primera ventana y actualiza cada avance en O(1). El coste " +
+      "total es O(n), con O(1) memoria auxiliar. Sumar cada bloque de nuevo cuesta O((n − k + 1)k).</p>" +
+      "<p>Para n = " + n + " y k = " + k + " hay " + caso.pasos.length +
+      " ventanas. Registrar los pasos usa O(n − k + 1) espacio adicional.</p>";
+  }
+  if (modo === "recurrente") {
+    return "<p>Para n segmentos, ventanas de k segmentos y m vueltas comparadas, se ordenan m valores por " +
+      "ventana. Tiempo O((n − k + 1)m log m) y memoria auxiliar O(m). El visor guarda el detalle de la ganadora.</p>";
+  }
+  const filas = datos.mediciones.map(([n, origen, tiempos]) => "<tr><td>" + m(n) + "</td><td>" + origen +
+    "</td>" + tiempos.map(tiempo => "<td>" + cronometro.format(tiempo) + "</td>").join("") + "</tr>");
+  return "<p>Longitud libre. Mediana de cinco ejecuciones por método y lista, en milisegundos, al generar este " +
+    "visor. Se mide el cálculo, sin lectura, dibujo ni registro de pasos.</p>" +
+    '<div class="tabla"><table><thead><tr><th>n</th><th>Origen</th>' +
+    metodos.map(metodo => "<th>" + metodo + " (ms)</th>").join("") + "</tr></thead><tbody>" +
+    filas.join("") + "</tbody></table></div>" +
+    "<p>Tiempo y memoria auxiliar, respectivamente. Fuerza bruta O(n²) y O(1), divide y vencerás O(n log n) " +
+    "y O(log n), Kadane O(n) y O(1). El registro de Kadane para el visor ocupa O(n) espacio adicional.</p>";
+}
+
+function cambiarPaso() {
+  const {caso} = seleccion;
+  if (modo === "recurrente") {
+    porId("paso").innerHTML = pizarraRecurrente();
+  } else {
+    porId("paso").innerHTML = modo === "libre" ? pizarraLibre() : pizarraFija();
+    porId("anterior").disabled = pasoActivo === 0;
+    porId("siguiente").disabled = pasoActivo === caso.pasos.length - 1;
+  }
+  dibujar();
+}
+
+function abrirPizarra() {
+  const {caso, pareja, vuelta} = seleccion;
+  const recurrente = modo === "recurrente";
+  const libre = modo === "libre";
+  pasoActivo = recurrente ? null : Math.max(0, caso.resultado[1] - (libre ? 0 : 1));
+  porId("pizarra").hidden = false;
+  porId("abrir").setAttribute("aria-expanded", true);
+  porId("titulo-pizarra").textContent = recurrente ? "Mediana de seis vueltas" : libre ?
+    "Kadane · ¿continuar o empezar aquí?" : "Ventana deslizante · sale uno, entra uno";
+  porId("signo").textContent = "En cada punto D = tiempo analizado − tiempo de referencia. " +
+    "Un valor positivo indica retraso y uno negativo indica ventaja.";
+  porId("equivalencia").textContent = "Entre dos puntos, d[i] = D[i+1] − D[i]. La pérdida de A a B es " +
+    "D[B] − D[A], igual a sumar los parciales d[A:B].";
+  porId("ganador-explicado").hidden = recurrente;
+  if (!recurrente) {
+    const [, a, b] = caso.resultado;
+    const ejemplo = " En A, D[" + a + "] = " + datos.tiempos[vuelta][a] + " − " +
+      datos.tiempos[referencia][a] + " = " + ms(pareja.D[a]) + ".";
+    porId("equivalencia").textContent += ejemplo;
+    const [parcialVuelta, parcialRef] = caso.parciales;
+    const descripcion = libre ? "En el tramo ganador, V" + vuelta + " pasa de " + situacion(pareja.D[a]) +
+      " en A a " + situacion(pareja.D[b]) + " en B." : "En la ventana ganadora, V" + vuelta + " tarda " +
+      m(parcialVuelta) + " ms frente a " + m(parcialRef) + " ms de V" + referencia + ".";
+    porId("ganador-explicado").innerHTML = "<p>" + descripcion + '</p><p class="' +
+      (libre ? "operacion" : "nota") + '">' + diferenciaHTML(pareja, caso.resultado) + "</p>";
+  }
+  porId("anterior").hidden = porId("siguiente").hidden = recurrente;
+  porId("inicio-ganador").hidden = porId("fin-ganador").hidden = !libre;
+  porId("comparacion").innerHTML = libre ? compararMetodos(caso) : "";
+  porId("codigo").innerHTML = explicarCodigo();
+  porId("eficiencia").innerHTML = explicarEficiencia();
+  cambiarPaso();
+  porId("titulo-pizarra").focus({preventScroll: true});
+  porId("pizarra").scrollIntoView({block: "nearest"});
+}
+
+function cerrarPizarra(volverAlBoton) {
+  pasoActivo = null;
+  porId("pizarra").hidden = true;
+  porId("abrir").setAttribute("aria-expanded", false);
+  porId("detalle-codigo").open = false;
+  porId("detalle-eficiencia").open = false;
+  if (volverAlBoton) {
+    dibujar();
+    porId("abrir").focus();
+  }
+}
+
+selectRef.addEventListener("change", () => {
+  const anterior = referencia;
+  referencia = Number(selectRef.value);
+  const vuelta = Number(selectVuelta.value);
+  opcionesVuelta(vuelta === referencia ? anterior : vuelta);
+  actualizar();
+});
+selectVuelta.addEventListener("change", actualizar);
+selectAncho.addEventListener("change", actualizar);
+botonesModo.forEach(boton => boton.addEventListener("click", () => {
+  modo = boton.dataset.modo;
+  actualizar();
+}));
+porId("abrir").addEventListener("click", () => {
+  if (porId("pizarra").hidden) abrirPizarra();
+  else cerrarPizarra(true);
+});
+porId("volver").addEventListener("click", () => cerrarPizarra(true));
+porId("anterior").addEventListener("click", () => { pasoActivo -= 1; cambiarPaso(); });
+porId("siguiente").addEventListener("click", () => { pasoActivo += 1; cambiarPaso(); });
+porId("inicio-ganador").addEventListener("click", () => {
+  pasoActivo = seleccion.caso.resultado[1];
+  cambiarPaso();
+});
+porId("fin-ganador").addEventListener("click", () => {
+  pasoActivo = seleccion.caso.resultado[2] - 1;
+  cambiarPaso();
+});
+window.addEventListener("resize", dibujar);
+actualizar();
+</script>
+</body>
+</html>
