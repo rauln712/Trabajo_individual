@@ -63,6 +63,7 @@
   button:disabled { opacity: .46; cursor: default; }
   .controles { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block: 10px 12px; }
   .controles label { display: flex; gap: 8px; align-items: center; color: var(--secundario); font-size: .88rem; font-weight: 600; }
+  .controles button { align-self: end; }
   select { padding: 6px 9px; color: var(--texto); min-width: 85px; }
   .resumen {
     display: grid;
@@ -81,13 +82,22 @@
   .frase { font-weight: 650; }
   .resumen-lateral { text-align: right; border-left: 1px solid var(--borde); padding-left: 15px; }
   .resumen-lateral strong { display: block; font-size: 1.1rem; }
+  .controles[hidden] + .resumen { margin-top: 10px; }
   .meta, .nota { color: var(--secundario); font-size: .88rem; }
   .vistas { display: grid; grid-template-columns: 1fr 1.16fr; gap: 12px; }
+  .vistas[data-teorica] { grid-template-columns: 1fr; }
   .panel { min-width: 0; background: var(--panel); border: 1px solid var(--borde); border-radius: 9px; padding: 13px 15px; }
   .panel > .nota { margin-top: 3px; }
   .dibujo { width: 100%; height: 264px; display: block; margin-block: 4px; }
+  @media (min-width: 661px) {
+    .vistas[data-teorica] .dibujo { height: clamp(290px, 47vh, 380px); }
+  }
   .pie-panel { min-height: 24px; display: flex; flex-wrap: wrap; gap: 7px 18px; align-items: center; color: var(--secundario); font-size: .88rem; }
   .pie-panel b { color: var(--texto); }
+  .leyenda-tercio { display: inline-flex; gap: 7px; align-items: center; }
+  .leyenda-tercio i { width: .75rem; height: .75rem; border-radius: 50%; }
+  .clasificacion { border-top: 1px solid var(--borde); margin-top: 7px; padding-top: 7px; font-size: .9rem; }
+  .clasificacion details { margin-top: 5px; }
   .leyenda-tramo::before { content: ""; display: inline-block; vertical-align: middle; width: 15px; height: 4px; border-radius: 4px; background: var(--tramo); margin-right: 7px; }
   .acciones { margin-top: 11px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
   .pizarra { margin-top: 12px; scroll-margin-block: 12px; border-top: 2px solid var(--acento); }
@@ -131,7 +141,7 @@
     .resumen { grid-template-columns: 1fr; gap: 4px; }
     .resumen-lateral { border-left: 0; border-top: 1px solid var(--borde); padding: 5px 0 0; text-align: left; }
     .resumen-lateral strong { display: inline; margin-right: 6px; }
-    .modos { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); }
+    .modos { display: grid; width: 100%; grid-template-columns: repeat(2, 1fr); }
     .modos button { padding-inline: 5px; font-size: .88rem; }
     .controles { gap: 7px 10px; }
     .controles label { display: grid; gap: 4px; }
@@ -153,12 +163,14 @@
       <button type="button" data-modo="libre">¿Dónde pierdo más?</button>
       <button type="button" data-modo="fija" id="pregunta-fija">¿Qué 300 m reviso?</button>
       <button type="button" data-modo="recurrente">¿Se repite?</button>
+      <button type="button" data-modo="teorica">Vuelta teórica</button>
     </nav>
   </div>
-  <div class="controles">
+  <div class="controles" id="controles">
     <label id="control-vuelta">Vuelta analizada <select id="vuelta"></select></label>
     <label>Referencia <select id="referencia"></select></label>
     <label id="control-ancho">Distancia <select id="ancho"></select></label>
+    <button type="button" id="intercambiar">Intercambiar vueltas</button>
   </div>
   <div class="resumen" aria-live="polite">
     <div class="cifra" id="valor"></div>
@@ -168,14 +180,26 @@
     </div>
     <div class="resumen-lateral" id="resumen-lateral"></div>
   </div>
-  <div class="vistas">
+  <div class="vistas" id="vistas">
     <section class="panel" aria-labelledby="titulo-mapa">
       <h2 id="titulo-mapa">Trazado de Jerez</h2>
       <p class="nota">Coordenadas GPS de la vuelta 2.</p>
       <svg class="dibujo" id="mapa" role="img"></svg>
       <div class="pie-panel" id="leyenda-mapa"></div>
+      <div class="clasificacion" id="clasificacion" hidden>
+        <p id="ganadores-clasificacion" aria-live="polite"></p>
+        <details id="detalle-clasificacion">
+          <summary>Ver clasificación</summary>
+          <div class="tabla">
+            <table aria-label="Clasificación en el tramo ganador">
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Vuelta</th><th scope="col">Tiempo del tramo</th></tr></thead>
+              <tbody id="filas-clasificacion"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
     </section>
-    <section class="panel" aria-labelledby="titulo-grafica">
+    <section class="panel" id="panel-grafica" aria-labelledby="titulo-grafica">
       <h2 id="titulo-grafica"></h2>
       <p class="nota" id="nota-grafica"></p>
       <svg class="dibujo" id="grafica" role="img"></svg>
@@ -251,6 +275,12 @@ const puntoM = i => datos.puntos[i][0];
 const intervalo = (a, b) => "[" + a + ", " + b + ")";
 const limitesM = (a, b) => "≈ " + m(puntoM(a)) + "–" + m(puntoM(b)) + " m desde meta";
 
+function crono(valor) {
+  const minutos = Math.floor(valor / 60000);
+  const segundos = Math.floor(valor / 1000) % 60;
+  return minutos + ":" + String(segundos).padStart(2, "0") + "," + String(valor % 1000).padStart(3, "0");
+}
+
 function operando(valor) {
   return valor < 0 ? "(" + signo(valor) + ")" : decimal.format(valor);
 }
@@ -268,6 +298,7 @@ selectAncho.value = 30;
 opcionesVuelta(3);
 
 function leerSeleccion() {
+  if (modo === "teorica") return null;
   const vuelta = Number(selectVuelta.value);
   const k = Number(selectAncho.value);
   const pareja = datos.parejas[vuelta + "-" + referencia];
@@ -279,14 +310,27 @@ function leerSeleccion() {
 function actualizar() {
   cerrarPizarra(false);
   seleccion = leerSeleccion();
-  const {vuelta, k, pareja, caso} = seleccion;
-  const [valor, a, b] = caso.resultado;
+  const teorica = modo === "teorica";
+  const fija = modo === "fija";
   const recurrente = modo === "recurrente";
-
+  porId("controles").hidden = teorica;
   porId("control-vuelta").hidden = recurrente;
   porId("control-ancho").hidden = modo === "libre";
-  porId("pregunta-fija").textContent = "¿Qué " + k * 10 + " m reviso?";
+  porId("intercambiar").hidden = !fija;
+  porId("clasificacion").hidden = !fija;
+  porId("detalle-clasificacion").open = false;
+  porId("panel-grafica").hidden = teorica;
+  porId("resumen-lateral").hidden = teorica;
+  porId("vistas").toggleAttribute("data-teorica", teorica);
+  porId("pregunta-fija").textContent = "¿Qué " + Number(selectAncho.value) * 10 + " m reviso?";
   botonesModo.forEach(boton => boton.setAttribute("aria-pressed", boton.dataset.modo === modo));
+  if (teorica) {
+    mostrarTeorica();
+    return;
+  }
+
+  const {vuelta, pareja, caso} = seleccion;
+  const [valor, a, b] = caso.resultado;
   porId("valor").innerHTML = signo(valor) + ' <span class="unidad">ms</span>';
   porId("zona").textContent = "A–B · " + limitesM(a, b) + " · ≈ " + m(puntoM(b) - puntoM(a)) + " m de tramo";
 
@@ -310,6 +354,28 @@ function actualizar() {
   }
   porId("grafica").toggleAttribute("hidden", recurrente);
   porId("barras").hidden = !recurrente;
+  if (fija) mostrarClasificacion(a, b);
+  dibujar();
+}
+
+function mostrarClasificacion(a, b) {
+  const filas = datos.clasificaciones[a + "-" + b];
+  const ganadoraTramo = filas[0][1], ganadoraMeta = datos.teorica.mejor_real[1];
+  const tramo = "<strong>V" + ganadoraTramo + "</strong> gana el tramo elegido";
+  porId("ganadores-clasificacion").innerHTML = ganadoraTramo === ganadoraMeta
+    ? tramo + " y también es la más rápida en meta."
+    : tramo + ". En meta, la más rápida es <strong>V" + ganadoraMeta + "</strong>.";
+  porId("filas-clasificacion").innerHTML = filas.map(([valor, vuelta], i) =>
+    "<tr><td>" + (i + 1) + '</td><th scope="row">V' + vuelta + "</th><td>" + m(valor) + " ms</td></tr>"
+  ).join("");
+}
+
+function mostrarTeorica() {
+  const {mejora, mejor_real: [, vuelta]} = datos.teorica;
+  porId("valor").innerHTML = decimal.format(mejora) + ' <span class="unidad">ms</span>';
+  porId("frase").textContent = mejora === 0 ? "La estimación iguala la mejor vuelta real, V" + vuelta + "." :
+    "Mejora teórica sobre la mejor vuelta real, V" + vuelta + ".";
+  porId("zona").textContent = "Estimación. La velocidad de salida de un tramo condiciona la entrada al siguiente.";
   dibujar();
 }
 
@@ -343,13 +409,34 @@ const ejeY = datos.puntos.map(punto => punto[2]);
 const minX = Math.min(...ejeX), maxX = Math.max(...ejeX);
 const minY = Math.min(...ejeY), maxY = Math.max(...ejeY);
 
+function colorVuelta(vuelta) {
+  const paleta = {2: colores.tramo, 3: colores.base, 4: "#9dcaff", 5: "#f5dc8c",
+    6: "#e5aeff", 7: "#ff9dc9", 8: "#c5e488"};
+  return paleta[vuelta] || "hsl(" + (vuelta * 137 % 360) + " 75% 74%)";
+}
+
+function dibujoTercios(xy, ancho) {
+  const tercios = datos.teorica.tercios;
+  let dibujo = tercios.map(([a, b, , vuelta]) => trazo(xy.slice(a, b + 1), colorVuelta(vuelta), 7)).join("");
+  for (const [i, [corte]] of tercios.entries()) {
+    if (i === 0) continue;
+    const [x, y] = xy[corte];
+    const rotuloX = x + (x < ancho / 2 ? -25 : 25);
+    dibujo += linea(x, y, rotuloX, y, colores.texto) + circulo(x, y, colores.texto, 4);
+    dibujo += marcador(rotuloX, y, "C" + i, colores.texto);
+  }
+  return dibujo;
+}
+
 function dibujarMapa(a, b, cambios) {
   const svg = porId("mapa");
   const ancho = svg.clientWidth;
   const alto = svg.clientHeight;
   if (!ancho || !alto) return;
   svg.setAttribute("viewBox", [0, 0, ancho, alto].join(" "));
-  svg.setAttribute("aria-label", "Circuito de Jerez. Tramo entre A y B, " + limitesM(a, b));
+  const teorica = modo === "teorica";
+  svg.setAttribute("aria-label", teorica ? "Circuito de Jerez. Tercios con cortes C1, C2 y meta." :
+    "Circuito de Jerez. Tramo entre A y B, " + limitesM(a, b));
   const escala = Math.min((ancho - 76) / (maxX - minX), (alto - 56) / (maxY - minY));
   const xy = datos.puntos.map(([, x, y]) => [
     ancho / 2 + (x - (minX + maxX) / 2) * escala,
@@ -359,11 +446,16 @@ function dibujarMapa(a, b, cambios) {
   for (let x = ancho / 2 % 26; x < ancho; x += 26) dibujo += linea(x, 0, x, alto, "#22303a");
   for (let y = alto / 2 % 26; y < alto; y += 26) dibujo += linea(0, y, ancho, y, "#22303a");
   dibujo += trazo(xy, "#273743", 10) + trazo(xy, "#879da9", 4);
-  dibujo += trazo(xy.slice(a, b + 1), colores.tramo, 7);
+  dibujo += teorica ? dibujoTercios(xy, ancho) : trazo(xy.slice(a, b + 1), colores.tramo, 7);
   const [metaX, metaY] = xy[0];
   dibujo += linea(metaX, metaY, metaX - 18, metaY - 16, colores.texto);
   dibujo += circulo(metaX, metaY, colores.texto, 4);
   dibujo += etiqueta(metaX - 20, metaY - 18, "META", colores.texto, "end", 11);
+
+  if (teorica) {
+    svg.innerHTML = dibujo;
+    return;
+  }
 
   const cercanos = Math.hypot(xy[a][0] - xy[b][0], xy[a][1] - xy[b][1]) < 45;
   for (const [i, nombre] of [[a, "A"], [b, "B"]]) {
@@ -444,6 +536,14 @@ function dibujarBarras(caso) {
 }
 
 function dibujar() {
+  if (modo === "teorica") {
+    dibujarMapa();
+    porId("leyenda-mapa").innerHTML = datos.teorica.tercios.map(([, , , vuelta], i) =>
+      '<span class="leyenda-tercio"><i aria-hidden="true" style="background:' + colorVuelta(vuelta) +
+      '"></i>Tercio ' + (i + 1) + " · <b>V" + vuelta + "</b></span>"
+    ).join("");
+    return;
+  }
   if (!seleccion) return;
   const {caso, pareja} = seleccion;
   let [valor, a, b] = caso.resultado;
@@ -544,6 +644,17 @@ function pizarraRecurrente() {
     caso.perdidas.length + " vueltas en A–B. La zona elegida depende de la referencia.</p>";
 }
 
+function pizarraTeorica() {
+  const {tercios, mejor_real: [real, vuelta], total, mejora} = datos.teorica;
+  const parciales = tercios.map(([a, b, tiempo, ganadora], i) =>
+    ["Tercio " + (i + 1) + " · " + intervalo(a, b), "V" + ganadora + " · " + m(tiempo) + " ms"]
+  );
+  return "<h3>Mínimo de cada tercio</h3>" + valoresHTML(parciales) +
+    "<h3>Comparación con la mejor vuelta real</h3>" + valoresHTML([
+      ["Mejor real · V" + vuelta, crono(real)], ["Vuelta teórica", crono(total)]
+    ]) + '<p class="operacion">' + m(real) + " − " + m(total) + " = " + decimal.format(mejora) + " ms</p>";
+}
+
 const metodos = ["Fuerza bruta", "Divide y vencerás", "Kadane"];
 const ideas = ["Prolonga cada inicio.", "Compara izquierda, derecha y cruce.", "Continúa el tramo o empieza aquí."];
 
@@ -567,6 +678,10 @@ function codigoHTML(clave, lineas) {
 }
 
 function explicarCodigo() {
+  if (modo === "teorica") {
+    return codigoHTML("vuelta_teorica", ["cortes =", "mejor_parcial(", "total ="]) +
+      codigoHTML("mejor_parcial", ["return min("]);
+  }
   if (modo === "fija") {
     return "<p>Aplicación propia de un bucle sobre un array. La suma de la ventana anterior se reutiliza.</p>" +
       codigoHTML("ventana", ["suma = suma - d[sale] + d[entra]"]);
@@ -584,6 +699,10 @@ function explicarCodigo() {
 }
 
 function explicarEficiencia() {
+  if (modo === "teorica") {
+    return "<p>Una búsqueda lineal por tercio y otra para la vuelta completa. Con m vueltas, " +
+      "el coste es O(m) en tiempo y O(1) en memoria auxiliar.</p>";
+  }
   const {caso, pareja, k} = seleccion;
   const n = pareja.d.length;
   if (modo === "fija") {
@@ -608,6 +727,10 @@ function explicarEficiencia() {
 }
 
 function cambiarPaso() {
+  if (modo === "teorica") {
+    porId("paso").innerHTML = pizarraTeorica();
+    return;
+  }
   const {caso} = seleccion;
   if (modo === "recurrente") {
     porId("paso").innerHTML = pizarraRecurrente();
@@ -620,20 +743,28 @@ function cambiarPaso() {
 }
 
 function abrirPizarra() {
-  const {caso, pareja, vuelta} = seleccion;
+  const teorica = modo === "teorica";
   const recurrente = modo === "recurrente";
   const libre = modo === "libre";
-  pasoActivo = recurrente ? null : Math.max(0, caso.resultado[1] - (libre ? 0 : 1));
+  const conPasos = libre || modo === "fija";
+  pasoActivo = conPasos ? Math.max(0, seleccion.caso.resultado[1] - (libre ? 0 : 1)) : null;
   porId("pizarra").hidden = false;
   porId("abrir").setAttribute("aria-expanded", true);
-  porId("titulo-pizarra").textContent = recurrente ? "Mediana de seis vueltas" : libre ?
+  porId("titulo-pizarra").textContent = teorica ? "Cómo se construye la vuelta teórica" :
+    recurrente ? "Mediana de seis vueltas" : libre ?
     "Kadane · ¿continuar o empezar aquí?" : "Ventana deslizante · sale uno, entra uno";
-  porId("signo").textContent = "En cada punto D = tiempo analizado − tiempo de referencia. " +
-    "Un valor positivo indica retraso y uno negativo indica ventaja.";
-  porId("equivalencia").textContent = "Entre dos puntos, d[i] = D[i+1] − D[i]. La pérdida de A a B es " +
-    "D[B] − D[A], igual a sumar los parciales d[A:B].";
-  porId("ganador-explicado").hidden = recurrente;
-  if (!recurrente) {
+  porId("signo").textContent = teorica ?
+    "Dividimos el recorrido en tres tercios. Para cada vuelta restamos el tiempo de inicio al de fin." :
+    "En cada punto D = tiempo analizado − tiempo de referencia. " +
+      "Un valor positivo indica retraso y uno negativo indica ventaja.";
+  porId("equivalencia").textContent = teorica ?
+    "Con n segmentos, los cortes son 0, ⌊n/3⌋, ⌊2n/3⌋ y n. En cada tercio gana el parcial más corto. " +
+      "En caso de empate, gana el menor número de vuelta." :
+    "Entre dos puntos, d[i] = D[i+1] − D[i]. La pérdida de A a B es " +
+      "D[B] − D[A], igual a sumar los parciales d[A:B].";
+  porId("ganador-explicado").hidden = !conPasos;
+  if (conPasos) {
+    const {caso, pareja, vuelta} = seleccion;
     const [, a, b] = caso.resultado;
     const ejemplo = " En A, D[" + a + "] = " + datos.tiempos[vuelta][a] + " − " +
       datos.tiempos[referencia][a] + " = " + ms(pareja.D[a]) + ".";
@@ -645,9 +776,9 @@ function abrirPizarra() {
     porId("ganador-explicado").innerHTML = "<p>" + descripcion + '</p><p class="' +
       (libre ? "operacion" : "nota") + '">' + diferenciaHTML(pareja, caso.resultado) + "</p>";
   }
-  porId("anterior").hidden = porId("siguiente").hidden = recurrente;
+  porId("anterior").hidden = porId("siguiente").hidden = !conPasos;
   porId("inicio-ganador").hidden = porId("fin-ganador").hidden = !libre;
-  porId("comparacion").innerHTML = libre ? compararMetodos(caso) : "";
+  porId("comparacion").innerHTML = libre ? compararMetodos(seleccion.caso) : "";
   porId("codigo").innerHTML = explicarCodigo();
   porId("eficiencia").innerHTML = explicarEficiencia();
   cambiarPaso();
@@ -676,6 +807,13 @@ selectRef.addEventListener("change", () => {
 });
 selectVuelta.addEventListener("change", actualizar);
 selectAncho.addEventListener("change", actualizar);
+porId("intercambiar").addEventListener("click", () => {
+  const anterior = referencia;
+  referencia = Number(selectVuelta.value);
+  selectRef.value = referencia;
+  opcionesVuelta(anterior);
+  actualizar();
+});
 botonesModo.forEach(boton => boton.addEventListener("click", () => {
   modo = boton.dataset.modo;
   actualizar();
@@ -696,6 +834,7 @@ porId("fin-ganador").addEventListener("click", () => {
   cambiarPaso();
 });
 window.addEventListener("resize", dibujar);
+new ResizeObserver(dibujar).observe(porId("mapa"));
 actualizar();
 </script>
 </body>

@@ -27,6 +27,21 @@ def leer():
     return metros, tiempos
 
 
+def parcial(tiempos_vuelta, inicio, fin):
+    """Duración en milisegundos entre dos puntos de una vuelta."""
+    return tiempos_vuelta[fin] - tiempos_vuelta[inicio]
+
+
+def validar_vueltas(tiempos, minimo_segmentos=1):
+    """Devuelve el número de segmentos de las vueltas alineadas."""
+    if not tiempos:
+        raise ValueError("Se necesita al menos una vuelta")
+    n = len(next(iter(tiempos.values()))) - 1
+    if n < minimo_segmentos or any(len(vuelta) != n + 1 for vuelta in tiempos.values()):
+        raise ValueError(f"Se necesitan vueltas alineadas con al menos {minimo_segmentos} segmentos")
+    return n
+
+
 def diferencia_acumulada(vuelta, referencia):
     """D[i] es el retraso de la vuelta analizada al pasar por el punto i."""
     if len(vuelta) != len(referencia) or len(vuelta) < 2:

@@ -2,6 +2,8 @@
 
 Analiza dónde cambia la ventaja entre vueltas y consulta el cálculo paso a paso. Abre [RaceTrace.html](visor/RaceTrace.html) con doble clic para usarlo sin conexión.
 
+En distancia fija, prueba **Intercambiar vueltas** y **Ver clasificación**. Después abre **Vuelta teórica** y pulsa **Ver cómo se calcula** para ver qué vuelta aporta cada tercio.
+
 | Carpeta | Contenido |
 |---|---|
 | [Programación](programacion/) | Programa principal, algoritmos, pruebas, generador y plantilla. |

@@ -1,13 +1,15 @@
 """Pruebas reproducibles de resultados, límites y trazas de RaceTrace."""
-from itertools import permutations
+from itertools import accumulate, permutations
 from random import Random
 from statistics import median
 
+from algoritmos.clasificacion_tramo import clasificar_tramo
 from algoritmos.comunes import diferencia_acumulada, diferencias, diferencias_locales, leer
 from algoritmos.divide_y_venceras import divide_y_venceras
 from algoritmos.fuerza_bruta import exhaustiva
 from algoritmos.kadane import kadane
 from algoritmos.ventana_deslizante import ventana
+from algoritmos.vuelta_teorica import vuelta_teorica
 from algoritmos.zona_recurrente import recurrente
 from generar import ANCHOS, medir_eficiencia
 
@@ -82,6 +84,10 @@ def comprobar_control(metros, tiempos):
     assert (delta[69], delta[405]) == (-280, 505)
     pasos = []
     assert ventana(d, 30, pasos) == (286, 185, 215)
+    assert clasificar_tramo(tiempos, 185, 215)[0][1] == 2
+    invertida = diferencias(tiempos[2], tiempos[3])
+    assert ventana(invertida, 30) == (190, 58, 88)
+    assert [v for _, v in clasificar_tramo(tiempos, 58, 88)] == [3, 6, 7, 4, 8, 5, 2]
     assert (delta[185], delta[215]) == (68, 354)
     assert (d[184], d[214], d[185], d[215]) == (2, 30, 1, -5)
     assert pasos[184:187] == [
@@ -92,6 +98,10 @@ def comprobar_control(metros, tiempos):
     detalle = {}
     assert recurrente(tiempos, 2, 30, detalle) == (324.5, 188, 218)
     assert [valor for _, valor in detalle["perdidas"]] == [279, 370, 373, 199, 423, 243]
+    assert vuelta_teorica(tiempos) == {
+        "tercios": [(0, 145, 36240, 3), (145, 290, 32947, 2), (290, 435, 36929, 2)],
+        "mejor_real": (106195, 2), "total": 106116, "mejora": 79,
+    }
     return d
 
 
@@ -129,6 +139,36 @@ def comprobar_entradas_invalidas():
     comprobar_invalida(recurrente, {2: [0, 1], 3: [0, 1, 2]}, 2, 1)
 
 
+def comprobar_tercios():
+    empatadas = {8: [10, 11, 13, 16, 20], 4: [2, 3, 5, 8, 12]}
+    assert clasificar_tramo(empatadas, 0, 2) == [(3, 4), (3, 8)]
+    assert vuelta_teorica(empatadas) == {
+        "tercios": [(0, 1, 1, 4), (1, 2, 2, 4), (2, 4, 7, 4)],
+        "mejor_real": (10, 4), "total": 10, "mejora": 0,
+    }
+    dominantes = {7: [0, 2, 4, 6], 5: [1, 2, 3, 4]}
+    resultado = vuelta_teorica(dominantes)
+    assert [v for _, _, _, v in resultado["tercios"]] == [5, 5, 5]
+    assert resultado["mejor_real"] == (3, 5) and resultado["mejora"] == 0
+    for tiempos in ({}, {2: []}, {2: [0, 1, 2]}, {2: [0, 1, 2, 3], 3: [0, 1]}):
+        comprobar_invalida(vuelta_teorica, tiempos)
+    for inicio, fin in ((-1, 1), (2, 2), (2, 5)):
+        comprobar_invalida(clasificar_tramo, empatadas, inicio, fin)
+    comprobar_invalida(clasificar_tramo, {}, 0, 1)
+    comprobar_invalida(clasificar_tramo, {2: [0, 1], 3: []}, 0, 1)
+
+    azar = Random(79)
+    for n in range(3, 25):
+        tiempos = {v: list(accumulate(azar.randint(1, 50) for _ in range(n + 1)))
+                   for v in range(2, 9)}
+        resultado = vuelta_teorica(tiempos)
+        tercios = resultado["tercios"]
+        assert [a for a, _, _, _ in tercios] + [tercios[-1][1]] == [0, n // 3, 2 * n // 3, n]
+        for inicio, fin, ms, vuelta in tercios:
+            assert (ms, vuelta) == clasificar_tramo(tiempos, inicio, fin)[0]
+        assert resultado["total"] <= resultado["mejor_real"][0]
+
+
 def main():
     metros, tiempos = leer()
     for vuelta, ref in permutations(tiempos, 2):
@@ -147,9 +187,11 @@ def main():
     comprobar_empates_y_negativos()
     comprobar_entradas_invalidas()
     comprobar_recurrentes(tiempos)
+    comprobar_tercios()
     real = comprobar_control(metros, tiempos)
     print("OK | 42 parejas reales, 6 casos especiales y 1000 listas simuladas.")
     print("OK | Resultados de control, empates, negativos, anchos, entradas inválidas y trazas.")
+    print("OK | Clasificación del tramo y vuelta teórica de Jerez. Empates, cortes y límites verificados.")
     print("Mediana de 5 repeticiones por algoritmo (ms), sin registrar pasos.")
     print("     n  Origen                     Exhaustiva  Divide y vencerás      Kadane")
     for n, origen, tiempos_ms in medir_eficiencia(real):
